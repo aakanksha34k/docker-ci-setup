@@ -1,0 +1,16 @@
+services:
+
+  web:
+    image: YOUR_DOCKERHUB_USERNAME/compose-web:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
