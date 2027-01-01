@@ -1,54 +1,58 @@
-
-name: Docker CI using Self Hosted Runner
+name: Docker_CI/CD_pipeline_on_self-hosted_runner
 
 on:
-  push:
-    branches:
-      - main
 
-  workflow_dispatch:
+  push:
 
 jobs:
-  docker-build:
-    runs-on: self-hosted
+
+  docker:
+
+    runs-on:
+
+      labels: killer
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
 
-      - name: Check Docker Version
-        run: docker --version
+      - name: Set up QEMU test
 
-      - name: Docker Hub Login
+        uses: docker/setup-qemu-action@v3
+
+
+
+      - name: Set up Docker Buildx
+
+        uses: docker/setup-buildx-action@v3
+
+
+
+      - name: Login to Docker Hub
+
+        uses: docker/login-action@v3
+
+        with:
+
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+
+
+      - name: Build and push
+
+        uses: docker/build-push-action@v6
+
+        with:
+
+          push: true
+
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/qad:docker-ci-setup-on-self-hosted-runner
+
+
+      - name: Pull and Run Docker Container
+
         run: |
-          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
-            -u "${{ secrets.DOCKERHUB_USERNAME }}" \
-            --password-stdin
 
-      - name: Build Docker Image
-        run: |
-          docker build -t "${{ secrets.DOCKERHUB_USERNAME }}/my-docker-app:latest" .
+          docker pull ${{ secrets.DOCKERHUB_USERNAME }}/qad:docker-ci-setup-on-self-hosted-runner
 
-      - name: Verify Docker Image
-        run: |
-          docker images
-
-      - name: Run Docker Container
-        run: |
-          docker run -d --name ci-test -p 8080:80 \
-            "${{ secrets.DOCKERHUB_USERNAME }}/my-docker-app:latest"
-
-      - name: Test Application
-        run: |
-          sleep 3
-          curl http://localhost:8080
-
-      - name: Push Image to Docker Hub
-        run: |
-          docker push "${{ secrets.DOCKERHUB_USERNAME }}/my-docker-app:latest"
-
-      - name: Cleanup
-        if: always()
-        run: |
-          docker rm -f ci-test || true
-          docker logout || true
+          docker run -itd --name qad-container ${{ secrets.DOCKERHUB_USERNAME }}/qad:docker-ci-setup-on-self-hosted-runner
